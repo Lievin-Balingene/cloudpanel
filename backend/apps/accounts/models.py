@@ -208,7 +208,10 @@ class PasswordResetChallenge(models.Model):
     class Meta:
         ordering = ("-created_at",)
         indexes = [
-            models.Index(fields=["user", "consumed_at", "expires_at"]),
+            models.Index(
+                fields=["user", "consumed_at", "expires_at"],
+                name="accounts_pa_user_id_7f3a2b_idx",
+            ),
         ]
 
     def __str__(self) -> str:
