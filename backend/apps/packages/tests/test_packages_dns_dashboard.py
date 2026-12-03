@@ -23,12 +23,12 @@ def test_seed_and_assign_package(api: APIClient):
     client_user = UserFactory(password="TestPassword123!")
     api.force_authenticate(user=admin)
 
-    seed = api.post(reverse("package-seed"))
-    assert seed.status_code == 200
-    assert HostingPackage.objects.filter(package_type="client").exists()
-
-    pkg = HostingPackage.objects.filter(package_type="client", is_default=True).first()
-    assert pkg is not None
+    pkg = HostingPackage.objects.create(
+        name="Offre test",
+        package_type=HostingPackage.PackageType.CLIENT,
+        is_default=True,
+        disk_mb=2048,
+    )
     assign = api.post(
         reverse("package-assign"),
         {"user_id": client_user.pk, "package_id": pkg.pk},
@@ -75,6 +75,14 @@ def test_dashboard_overview_and_capture(api: APIClient):
     body = overview.json()["data"]
     assert "users_total" in body
     assert "services" in body
+
+    live = api.get(reverse("dashboard-live"))
+    assert live.status_code == 200
+    live_body = live.json()["data"]
+    assert "cpu" in live_body
+    assert "memory" in live_body
+    assert 0 <= float(live_body["cpu"]["percent"]) <= 100
+    assert live_body["memory"]["total"] > 0
 
     capture = api.post(reverse("dashboard-capture"))
     assert capture.status_code == 200

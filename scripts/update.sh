@@ -257,6 +257,10 @@ fi
 
 bash "${REPO_DIR}/scripts/ensure-nginx.sh" "${VZONE_ROOT}/deploy/nginx/vzone.conf"
 
+if [[ -f "${REPO_DIR}/scripts/optimize-panel-resources.sh" ]]; then
+  bash "${REPO_DIR}/scripts/optimize-panel-resources.sh" || echo "[vzone] Avertissement: optimize-panel-resources.sh a échoué"
+fi
+
 # Appliquer vhosts SSL + ouvrir 443 + reload
 if [[ -f "${REPO_DIR}/scripts/ensure-https.sh" ]]; then
   bash "${REPO_DIR}/scripts/ensure-https.sh" || echo "[vzone] Avertissement: ensure-https.sh a échoué"
@@ -329,21 +333,20 @@ if [[ -f "${REPO_DIR}/scripts/ensure-roundcube-sso.sh" ]]; then
   systemctl restart vzone-api 2>/dev/null || true
 fi
 
-# Seed packages + ACL revendeurs manquants
+# ACL revendeurs manquants. Les forfaits ne sont pas créés ici :
+# l'hébergeur les ajoute lui-même dans WHM.
 if [[ -x "${VZONE_ROOT}/backend/.venv/bin/python" ]]; then
   (
     set -a; source /etc/vzone/vzone.env 2>/dev/null || true; set +a
     export DJANGO_SETTINGS_MODULE=vzone.settings.production
     cd "${VZONE_ROOT}/backend"
     .venv/bin/python manage.py shell <<'PY' || true
-from apps.packages.services import seed_default_packages
 from apps.accounts.models import User, ResellerPrivileges
 from apps.accounts.reseller_services import ensure_reseller_privileges
-seed_default_packages()
 for u in User.objects.filter(role="reseller"):
     if not ResellerPrivileges.objects.filter(user=u).exists():
         ensure_reseller_privileges(u)
-print("seed+ACL ok")
+print("ACL revendeurs ok")
 PY
   ) || true
 fi

@@ -98,6 +98,27 @@ def apply_package_to_user(
     return assignment
 
 
+def sync_package_to_assigned_accounts(package: HostingPackage, *, limit: int = 500) -> int:
+    """Le package est le plafond : recopie quotas + Pulse sur tous les comptes du plan."""
+    payload = package.quota_payload()
+    count = 0
+    assignments = package.assignments.select_related("user").all()[:limit]
+    from apps.packages.pulse import apply_pulse_for_user
+
+    for assignment in assignments:
+        user = assignment.user
+        quota, _ = ResourceQuota.objects.get_or_create(user=user)
+        for key, value in payload.items():
+            setattr(quota, key, value)
+        quota.save()
+        try:
+            apply_pulse_for_user(user)
+        except Exception:  # noqa: BLE001
+            pass
+        count += 1
+    return count
+
+
 def _assert_reseller_can_assign(
     reseller: User,
     package: HostingPackage,
@@ -144,7 +165,7 @@ def _assert_reseller_can_assign(
 
 
 def seed_default_packages() -> list[HostingPackage]:
-    """Crée les packages système de base s'ils n'existent pas."""
+    """Crée des forfaits de démonstration. Réservé aux tests : l'installation n'appelle pas ceci."""
     defaults = [
         {
             "name": "Starter",

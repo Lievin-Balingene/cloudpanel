@@ -5,6 +5,7 @@ import { Package, Pencil, Plus, Power, Trash2 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { IconAction } from "@/components/ui/IconAction";
 import { EmptyState, PageHeader } from "@/components/ui/PageChrome";
+import { TablePageSkeleton } from "@/components/ui/Skeleton";
 import { useAuthStore } from "@/stores/auth";
 import type { HostingPackage } from "@/types";
 
@@ -25,15 +26,6 @@ export function WhmPackagesPage() {
   const visiblePackages = packages.filter((p) => p.package_type === effectiveTab);
 
   const invalidate = () => void qc.invalidateQueries({ queryKey: ["packages"] });
-
-  const seed = useMutation({
-    mutationFn: () => apiRequest("/packages/seed/", { method: "POST", body: "{}" }),
-    onSuccess: () => {
-      setError(null);
-      invalidate();
-    },
-    onError: (err: Error) => setError(err.message || "Échec du seed."),
-  });
 
   const toggleActive = useMutation({
     mutationFn: (pkg: HostingPackage) =>
@@ -61,7 +53,7 @@ export function WhmPackagesPage() {
     <div className="space-y-4 animate-fade-up">
       <PageHeader
         title="Packages"
-        subtitle="Plans client et revendeur. Créez ou modifiez un package sur une page dédiée."
+        subtitle="Aucun forfait n’est ajouté à l’installation. Créez ici les offres client et revendeur."
         stats={[
           { label: "Client", value: packages.filter((p) => p.package_type === "client").length },
           {
@@ -71,14 +63,6 @@ export function WhmPackagesPage() {
         ]}
         actions={
           <div className="flex flex-wrap gap-2">
-            <button
-              className="vz-btn-ghost text-xs"
-              type="button"
-              onClick={() => seed.mutate()}
-              disabled={seed.isPending}
-            >
-              Charger packages système
-            </button>
             <Link
               to={`/whm/packages/create?type=${effectiveTab}`}
               className="vz-btn-primary inline-flex items-center gap-1.5 text-sm"
@@ -135,15 +119,15 @@ export function WhmPackagesPage() {
 
       <div className="vz-panel overflow-x-auto">
         {isLoading ? (
-          <p className="px-4 py-6 text-sm text-cp-muted">Chargement…</p>
+          <TablePageSkeleton rows={6} cols={5} />
         ) : visiblePackages.length === 0 ? (
           <div className="p-6">
             <EmptyState
               icon={<Package className="h-8 w-8" />}
               message={
                 effectiveTab === "reseller"
-                  ? "Aucun package revendeur."
-                  : "Aucun package client."
+                  ? "Aucun forfait revendeur. Créez celui qui correspond à votre offre."
+                  : "Aucun forfait client. Créez celui qui correspond à votre offre."
               }
               action={
                 <Link

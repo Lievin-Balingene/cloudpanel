@@ -115,10 +115,10 @@ install_all_modules() {
 }
 
 # ---------------------------------------------------------------------------
-# Django : migrate + seed packages + ACL revendeurs existants
+# Django : migrate + ACL revendeurs existants (aucun forfait automatique)
 # ---------------------------------------------------------------------------
 django_bootstrap() {
-  step "Django migrate + seed packages + ACL revendeurs"
+  step "Django migrate + ACL revendeurs"
   local py="${VZONE_ROOT}/backend/.venv/bin/python"
   local manage="${VZONE_ROOT}/backend/manage.py"
   [[ -x "$py" && -f "$manage" ]] || { warn "venv Django introuvable"; return 0; }
@@ -127,13 +127,9 @@ django_bootstrap() {
   run_ok "migrate" "$py" manage.py migrate --noinput
   run_ok "collectstatic" "$py" manage.py collectstatic --noinput
 
-  "$py" manage.py shell <<'PY' || warn "seed packages / ACL"
-from apps.packages.services import seed_default_packages
+  "$py" manage.py shell <<'PY' || warn "ACL revendeurs"
 from apps.accounts.models import User, ResellerPrivileges
 from apps.accounts.reseller_services import ensure_reseller_privileges
-
-created = seed_default_packages()
-print(f"packages créés: {len(created)}")
 
 n = 0
 for u in User.objects.filter(role=User.Role.RESELLER):

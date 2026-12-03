@@ -16,7 +16,7 @@ from apps.packages.serializers import (
     HostingPackageSerializer,
     PackageAssignmentSerializer,
 )
-from apps.packages.services import apply_package_to_user, seed_default_packages
+from apps.packages.services import apply_package_to_user
 from apps.packages.pulse import overview as pulse_overview
 from apps.packages.pulse import status_for_user as pulse_status_for_user
 
@@ -109,12 +109,10 @@ class PackageDetailView(generics.RetrieveUpdateDestroyAPIView):
         serializer = self.get_serializer(instance, data=request.data, partial=partial)
         serializer.is_valid(raise_exception=True)
         pkg = serializer.save()
-        # Réappliquer Pulse sur les comptes assignés
         try:
-            from apps.packages.pulse import apply_pulse_for_user
+            from apps.packages.services import sync_package_to_assigned_accounts
 
-            for assignment in pkg.assignments.select_related("user").all()[:500]:
-                apply_pulse_for_user(assignment.user)
+            sync_package_to_assigned_accounts(pkg)
         except Exception:  # noqa: BLE001
             pass
         return Response({"success": True, "data": serializer.data})
@@ -175,22 +173,6 @@ class AssignPackageView(APIView):
         return Response({"success": True, "data": PackageAssignmentSerializer(assignment).data})
 
 
-class SeedPackagesView(APIView):
-    permission_classes = [IsAuthenticated, IsAdministrator]
-
-    def post(self, request: Request) -> Response:
-        created = seed_default_packages()
-        return Response(
-            {
-                "success": True,
-                "data": {
-                    "created": HostingPackageSerializer(created, many=True).data,
-                    "count": len(created),
-                },
-            }
-        )
-
-
 class MyPackageView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -202,7 +184,9 @@ class MyPackageView(APIView):
         )
         if not assignment:
             return Response({"success": True, "data": None})
-        return Response({"success": True, "data": PackageAssignmentSerializer(assignment).data})
+        payload = PackageAssignmentSerializer(assignment).data
+        payload["phone"] = request.user.phone
+        return Response({"success": True, "data": payload})
 
 
 class PulseOverviewView(APIView):

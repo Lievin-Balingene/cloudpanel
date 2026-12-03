@@ -186,12 +186,6 @@ if not User.objects.filter(username="admin").exists():
     u.must_change_password = True
     u.save(update_fields=["role", "must_change_password"])
 PY
-  # Seed packages système (client + revendeur)
-  python manage.py shell <<'PY' || true
-from apps.packages.services import seed_default_packages
-created = seed_default_packages()
-print("seed packages:", [p.name for p in created] or "(déjà présents)")
-PY
   deactivate
 
   if [[ -f "${SCRIPT_DIR}/npm-frontend.sh" ]]; then

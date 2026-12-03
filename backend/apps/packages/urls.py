@@ -10,13 +10,11 @@ from apps.packages.views import (
     PulseAccountView,
     PulseMineView,
     PulseOverviewView,
-    SeedPackagesView,
 )
 
 urlpatterns = [
     path("", PackageListCreateView.as_view(), name="package-list"),
     path("assign/", AssignPackageView.as_view(), name="package-assign"),
-    path("seed/", SeedPackagesView.as_view(), name="package-seed"),
     path("mine/", MyPackageView.as_view(), name="package-mine"),
     path("pulse/", PulseOverviewView.as_view(), name="pulse-overview"),
     path("pulse/mine/", PulseMineView.as_view(), name="pulse-mine"),
