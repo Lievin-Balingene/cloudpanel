@@ -43,3 +43,10 @@ DEFAULT_FROM_EMAIL = env("VZONE_DEFAULT_FROM_EMAIL", "noreply@localhost")  # noq
 
 if SECRET_KEY.startswith("dev-insecure"):  # noqa: F405
     raise RuntimeError("VZONE_SECRET_KEY invalide en production.")
+
+REST_FRAMEWORK = {  # noqa: F405
+    **REST_FRAMEWORK,  # noqa: F405
+    "DEFAULT_RENDERER_CLASSES": ("rest_framework.renderers.JSONRenderer",),
+}
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"

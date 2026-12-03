@@ -491,6 +491,10 @@ class LoginSerializer(serializers.Serializer):
         except User.DoesNotExist:
             user_obj = None
 
+        if user_obj is None:
+            # Même coût qu'une vérification réelle, pour ne pas révéler si le compte existe.
+            User().set_password(password)
+
         lock_key = (user_obj.email if user_obj else identifier).lower()
         assert_ip_allowed(ip)
         assert_not_locked(email=lock_key, ip=ip)

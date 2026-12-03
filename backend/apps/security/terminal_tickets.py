@@ -79,8 +79,28 @@ def consume_ws_ticket(ticket: str) -> dict:
     uid = int(payload.get("uid", 0))
     if uid <= 0:
         raise VZoneAPIException(detail="Ticket terminal invalide.", code="bad_ticket", status_code=401)
+    jti = str(payload.get("jti") or "")
+    if not jti:
+        raise VZoneAPIException(detail="Ticket terminal invalide.", code="bad_ticket", status_code=401)
+    from django.core.cache import cache
+
+    ttl = max(1, int(payload.get("exp", 0)) - now)
+    try:
+        fresh = cache.add(f"vzone:ws-ticket:{jti}", 1, ttl)
+    except Exception as exc:  # noqa: BLE001
+        raise VZoneAPIException(
+            detail="Ticket terminal indisponible.",
+            code="ticket_unavailable",
+            status_code=503,
+        ) from exc
+    if not fresh:
+        raise VZoneAPIException(
+            detail="Ticket terminal déjà utilisé.",
+            code="ticket_replayed",
+            status_code=401,
+        )
     mode = payload.get("mode") if payload.get("mode") in {"root", "jail"} else "jail"
-    return {"uid": uid, "mode": mode, "jti": str(payload.get("jti") or "")}
+    return {"uid": uid, "mode": mode, "jti": jti}
 
 
 def issue_rootterm_ticket_file() -> Path:

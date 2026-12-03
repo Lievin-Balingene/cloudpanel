@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import pytest
+from django.urls import reverse
+from rest_framework.test import APIClient
 
 from apps.core.exceptions import VZoneAPIException
 from apps.security.git_safe import validate_git_branch, validate_git_remote_url
@@ -32,10 +34,17 @@ def test_git_url_blocks_ssrf_literals():
     assert ok.startswith("https://")
 
 
+def test_api_schema_is_not_public():
+    response = APIClient().get(reverse("schema"))
+    assert response.status_code in {401, 403}
+
+
 def test_ws_ticket_roundtrip():
     issued = issue_ws_ticket(user_id=42, mode="root", ttl_sec=60)
     claims = consume_ws_ticket(issued["ticket"])
     assert claims["uid"] == 42
     assert claims["mode"] == "root"
+    with pytest.raises(VZoneAPIException):
+        consume_ws_ticket(issued["ticket"])
     with pytest.raises(VZoneAPIException):
         consume_ws_ticket(issued["ticket"] + "x")

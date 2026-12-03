@@ -9,6 +9,7 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
+from apps.core.permissions import IsAdministrator
 from apps.core.views import HealthCheckView, VersionView
 
 urlpatterns = [
@@ -43,15 +44,19 @@ urlpatterns = [
     path("api/v1/local-context/", include("apps.local_context.urls")),
     path("api/v1/api-tokens/", include("apps.panel_api.urls")),
     path("api/", include("apps.panel_api.public_urls")),
-    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path(
+        "api/schema/",
+        SpectacularAPIView.as_view(permission_classes=[IsAdministrator]),
+        name="schema",
+    ),
     path(
         "api/docs/",
-        SpectacularSwaggerView.as_view(url_name="schema"),
+        SpectacularSwaggerView.as_view(url_name="schema", permission_classes=[IsAdministrator]),
         name="swagger-ui",
     ),
     path(
         "api/redoc/",
-        SpectacularRedocView.as_view(url_name="schema"),
+        SpectacularRedocView.as_view(url_name="schema", permission_classes=[IsAdministrator]),
         name="redoc",
     ),
 ]

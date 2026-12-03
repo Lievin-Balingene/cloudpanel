@@ -25,7 +25,7 @@ class SecurityPolicySerializer(serializers.ModelSerializer):
 
 
 class SecurityPolicyUpdateSerializer(serializers.Serializer):
-    password_min_length = serializers.IntegerField(required=False, min_value=6, max_value=128)
+    password_min_length = serializers.IntegerField(required=False, min_value=10, max_value=128)
     require_uppercase = serializers.BooleanField(required=False)
     require_digit = serializers.BooleanField(required=False)
     require_special = serializers.BooleanField(required=False)
