@@ -280,6 +280,23 @@ def test_suspend_reactivate_and_set_expiry(api: APIClient):
 
 
 @pytest.mark.django_db
+def test_duplicate_name_returns_the_existing_key(api: APIClient):
+    admin = AdminFactory()
+    api.force_authenticate(user=admin)
+    created = api.post(reverse("api-token-list"), {"name": "facturation", "audience": "whm"}, format="json")
+    assert created.status_code == 201
+    listed = api.get(reverse("api-token-list"))
+    assert listed.status_code == 200
+    assert [row["name"] for row in listed.json()["data"]] == ["facturation"]
+    again = api.post(reverse("api-token-list"), {"name": "facturation", "audience": "whm"}, format="json")
+    assert again.status_code == 400
+    body = again.json()
+    assert body["error"]["code"] == "exists"
+    assert body["data"]["id"] == created.json()["data"]["id"]
+    assert "token" not in body["data"]
+
+
+@pytest.mark.django_db
 def test_client_cannot_mint_whm_token(api: APIClient):
     user = UserFactory()
     api.force_authenticate(user=user)

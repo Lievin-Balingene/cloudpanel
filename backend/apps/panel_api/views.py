@@ -133,6 +133,29 @@ class UapiExecuteView(View):
         return _uapi(module, function, status_ok=1, data=payload)
 
 
+def _release_name(token: ApiToken) -> None:
+    """Un jeton révoqué ne garde pas le nom : on peut en créer un autre."""
+    token.name = f"{token.name} #{token.pk}"[:80]
+    token.save(update_fields=["name", "revoked_at"])
+
+
+def _name_taken(token: ApiToken) -> Response:
+    return Response(
+        {
+            "success": False,
+            "error": {
+                "code": "exists",
+                "message": (
+                    "Un jeton porte déjà ce nom. Il est dans la liste. "
+                    "Le secret ne peut plus être affiché : révoquez-le pour en créer un autre."
+                ),
+            },
+            "data": _token_public(token),
+        },
+        status=400,
+    )
+
+
 def _token_public(token: ApiToken) -> dict:
     return {
         "id": token.id,
@@ -201,7 +224,7 @@ class ApiTokenListCreateView(APIView):
                 {"success": False, "error": {"code": "limit", "message": "25 jetons actifs maximum."}},
                 status=400,
             )
-        name = str(request.data.get("name") or "").strip()
+        name = str(request.data.get("name") or "").strip()[:80]
         if not name:
             return Response(
                 {"success": False, "error": {"code": "name", "message": "Nom requis."}},
@@ -248,6 +271,11 @@ class ApiTokenListCreateView(APIView):
                 },
                 status=400,
             )
+        existing = ApiToken.objects.filter(user=request.user, name=name).first()
+        if existing is not None and existing.revoked_at is None:
+            return _name_taken(existing)
+        if existing is not None:
+            _release_name(existing)
         try:
             token, raw = ApiToken.issue(
                 user=request.user,
@@ -258,6 +286,9 @@ class ApiTokenListCreateView(APIView):
                 expires_at=expires_at,
             )
         except IntegrityError:
+            existing = ApiToken.objects.filter(user=request.user, name=name).first()
+            if existing is not None:
+                return _name_taken(existing)
             return Response(
                 {"success": False, "error": {"code": "exists", "message": "Un jeton porte déjà ce nom."}},
                 status=400,
@@ -316,7 +347,7 @@ class ApiTokenDetailView(APIView):
             return Response({"success": False, "error": {"code": "not_found", "message": "Jeton introuvable."}}, status=404)
         if token.revoked_at is None:
             token.revoked_at = timezone.now()
-            token.save(update_fields=["revoked_at"])
+        _release_name(token)
         return Response({"success": True, "data": _token_public(token)})
 
 

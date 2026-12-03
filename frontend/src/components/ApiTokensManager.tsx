@@ -1,6 +1,6 @@
 import { FormEvent, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/api";
+import { ApiClientError, apiRequest } from "@/lib/api";
 
 type ApiFunc = { name: string; kind: "whm" | "uapi"; summary: string; params: string[] };
 
@@ -56,6 +56,22 @@ function formatWhen(value: string | null) {
   });
 }
 
+function asList<T>(payload: unknown): T[] {
+  if (Array.isArray(payload)) return payload as T[];
+  if (payload && typeof payload === "object" && Array.isArray((payload as { data?: unknown }).data)) {
+    return (payload as { data: T[] }).data;
+  }
+  return [];
+}
+
+function asToken(payload: unknown): ApiTokenRow | null {
+  if (!payload || typeof payload !== "object") return null;
+  const row = payload as ApiTokenRow & { data?: ApiTokenRow };
+  if (typeof row.id === "number") return row;
+  if (row.data && typeof row.data.id === "number") return row.data;
+  return null;
+}
+
 function todayIso() {
   const now = new Date();
   const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
@@ -92,6 +108,11 @@ export function ApiTokensManager({
   const [editing, setEditing] = useState<number | null>(null);
   const [editDate, setEditDate] = useState("");
   const [confirmRevoke, setConfirmRevoke] = useState<number | null>(null);
+  const [seen, setSeen] = useState<ApiTokenRow[]>([]);
+
+  function remember(row: ApiTokenRow) {
+    setSeen((current) => [row, ...current.filter((item) => item.id !== row.id)]);
+  }
 
   const create = useMutation({
     mutationFn: () => {
@@ -108,14 +129,28 @@ export function ApiTokensManager({
         body: JSON.stringify(body),
       });
     },
-    onSuccess: (row) => {
+    onSuccess: (res) => {
+      const row = asToken(res);
       setSecret(row?.token || null);
+      if (row) remember(row);
       setCopied(false);
       setName("");
       setError(null);
       qc.invalidateQueries({ queryKey: ["api-tokens"] });
     },
-    onError: (err: Error) => setError(err.message),
+    onError: (err: Error) => {
+      const payload = err instanceof ApiClientError ? err.payload : null;
+      const row = asToken(payload && typeof payload === "object" ? (payload as { data?: unknown }).data : null);
+      if (row) {
+        remember(row);
+        setError(
+          "Ce nom est déjà utilisé. La clé est affichée à droite. Son secret ne peut plus être relu : révoquez-la, puis générez-en une nouvelle.",
+        );
+      } else {
+        setError(err.message);
+      }
+      qc.invalidateQueries({ queryKey: ["api-tokens"] });
+    },
   });
 
   const patch = useMutation({
@@ -143,14 +178,20 @@ export function ApiTokensManager({
 
   const funcs = useMemo(() => {
     const q = scopeQuery.trim().toLowerCase();
-    return (catalog.data || []).filter((fn) => {
+    return asList<ApiFunc>(catalog.data).filter((fn) => {
       if (audience !== "both" && fn.kind !== audience) return false;
       if (!q) return true;
       return `${fn.name} ${fn.summary}`.toLowerCase().includes(q);
     });
   }, [catalog.data, audience, scopeQuery]);
 
-  const rows = tokens.data || [];
+  const rows = useMemo(() => {
+    const merged = [...seen];
+    for (const row of asList<ApiTokenRow>(tokens.data)) {
+      if (!merged.some((item) => item.id === row.id)) merged.push(row);
+    }
+    return merged;
+  }, [seen, tokens.data]);
   const origin = typeof window !== "undefined" ? window.location.origin : "https://panneau.example";
 
   function onCreate(e: FormEvent) {
@@ -310,12 +351,7 @@ export function ApiTokensManager({
             <p className="text-[11px] text-cp-muted">{rows.length} / 25</p>
           </div>
           {tokens.isLoading && <p className="text-sm text-cp-muted">Chargement…</p>}
-          {tokens.isError && (
-            <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-              {tokens.error instanceof Error ? tokens.error.message : "Impossible de charger les clés."}
-            </p>
-          )}
-          {!tokens.isLoading && !tokens.isError && rows.length === 0 && (
+          {!tokens.isLoading && rows.length === 0 && (
             <div className="rounded-lg border border-dashed border-cp-line bg-white px-4 py-8 text-center text-sm text-cp-muted">
               Aucune clé pour l’instant. Le formulaire à gauche en crée une.
             </div>
@@ -452,7 +488,7 @@ export function ApiTokensManager({
 curl -H "Authorization: cpanel UTILISATEUR:CLE" \\
   ${origin}/api/execute/Email/list_pops`}</pre>
         <p className="mt-2 text-xs text-cp-muted">
-          {funcs.length > 0 ? `${catalog.data?.length || 0} fonctions.` : "Le catalogue se charge avec la page."} Une
+          {funcs.length > 0 ? `${asList<ApiFunc>(catalog.data).length} fonctions.` : "Le catalogue se charge avec la page."} Une
           clé suspendue ou expirée répond 401.
         </p>
       </details>
