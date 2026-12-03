@@ -345,6 +345,10 @@ class ApiTokenDetailView(APIView):
         token = self._owned(request, pk)
         if token is None:
             return Response({"success": False, "error": {"code": "not_found", "message": "Jeton introuvable."}}, status=404)
+        permanent = str(request.query_params.get("permanent") or "").lower() in {"1", "true", "yes"}
+        if permanent:
+            token.delete()
+            return Response({"success": True, "data": {"id": pk, "deleted": True}})
         if token.revoked_at is None:
             token.revoked_at = timezone.now()
         _release_name(token)

@@ -108,6 +108,7 @@ export function ApiTokensManager({
   const [editing, setEditing] = useState<number | null>(null);
   const [editDate, setEditDate] = useState("");
   const [confirmRevoke, setConfirmRevoke] = useState<number | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
   const [seen, setSeen] = useState<ApiTokenRow[]>([]);
 
   function remember(row: ApiTokenRow) {
@@ -176,6 +177,17 @@ export function ApiTokensManager({
     onError: (err: Error) => setError(err.message),
   });
 
+  const remove = useMutation({
+    mutationFn: (id: number) => apiRequest(`/api-tokens/${id}/?permanent=1`, { method: "DELETE" }),
+    onSuccess: (_res, id) => {
+      setConfirmDelete(null);
+      setSeen((current) => current.filter((row) => row.id !== id));
+      qc.setQueryData(["api-tokens"], (current) => asList<ApiTokenRow>(current).filter((row) => row.id !== id));
+      qc.invalidateQueries({ queryKey: ["api-tokens"] });
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
   const funcs = useMemo(() => {
     const q = scopeQuery.trim().toLowerCase();
     return asList<ApiFunc>(catalog.data).filter((fn) => {
@@ -225,7 +237,7 @@ export function ApiTokensManager({
           <h1 className="text-sm font-semibold uppercase tracking-wide">{title}</h1>
           <p className="mt-1 max-w-3xl text-[12px] leading-relaxed text-white/80">
             Une clé appelle le panneau à votre place. Le secret ne s’affiche qu’une fois. Vous pouvez la suspendre,
-            la réactiver, ou fixer la date où elle cesse de fonctionner. La révocation est définitive.
+            la réactiver, la révoquer ou la supprimer, et fixer la date où elle cesse de fonctionner.
           </p>
         </div>
       </div>
@@ -438,8 +450,68 @@ export function ApiTokensManager({
                         </button>
                       </>
                     ) : (
-                      <button type="button" className="vz-btn-sm border border-red-200 text-red-700" onClick={() => setConfirmRevoke(row.id)}>
+                      <button
+                        type="button"
+                        className="vz-btn-sm border border-red-200 text-red-700"
+                        onClick={() => {
+                          setConfirmDelete(null);
+                          setConfirmRevoke(row.id);
+                        }}
+                      >
                         Révoquer
+                      </button>
+                    )}
+                    {confirmDelete === row.id ? (
+                      <>
+                        <button
+                          type="button"
+                          className="vz-btn-sm bg-red-700 text-white"
+                          disabled={remove.isPending}
+                          onClick={() => remove.mutate(row.id)}
+                        >
+                          Confirmer la suppression
+                        </button>
+                        <button type="button" className="vz-btn-sm vz-btn-ghost" onClick={() => setConfirmDelete(null)}>
+                          Annuler
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className="vz-btn-sm border border-red-200 text-red-700"
+                        onClick={() => {
+                          setConfirmRevoke(null);
+                          setConfirmDelete(row.id);
+                        }}
+                      >
+                        Supprimer
+                      </button>
+                    )}
+                  </div>
+                )}
+                {locked && (
+                  <div className="mt-3">
+                    {confirmDelete === row.id ? (
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          className="vz-btn-sm bg-red-700 text-white"
+                          disabled={remove.isPending}
+                          onClick={() => remove.mutate(row.id)}
+                        >
+                          Confirmer la suppression
+                        </button>
+                        <button type="button" className="vz-btn-sm vz-btn-ghost" onClick={() => setConfirmDelete(null)}>
+                          Annuler
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="vz-btn-sm border border-red-200 text-red-700"
+                        onClick={() => setConfirmDelete(row.id)}
+                      >
+                        Supprimer
                       </button>
                     )}
                   </div>

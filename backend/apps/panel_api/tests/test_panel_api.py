@@ -280,6 +280,21 @@ def test_suspend_reactivate_and_set_expiry(api: APIClient):
 
 
 @pytest.mark.django_db
+def test_permanent_delete_removes_the_key(api: APIClient):
+    admin = AdminFactory()
+    api.force_authenticate(user=admin)
+    created = api.post(reverse("api-token-list"), {"name": "a-effacer", "audience": "whm"}, format="json")
+    token_id = created.json()["data"]["id"]
+    removed = api.delete(reverse("api-token-detail", args=[token_id]) + "?permanent=1")
+    assert removed.status_code == 200
+    assert removed.json()["data"]["deleted"] is True
+    listed = api.get(reverse("api-token-list"))
+    assert listed.json()["data"] == []
+    again = api.post(reverse("api-token-list"), {"name": "a-effacer", "audience": "whm"}, format="json")
+    assert again.status_code == 201
+
+
+@pytest.mark.django_db
 def test_duplicate_name_returns_the_existing_key(api: APIClient):
     admin = AdminFactory()
     api.force_authenticate(user=admin)
