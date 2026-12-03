@@ -102,8 +102,9 @@ export function ApiTokensManager({
   const [picked, setPicked] = useState<string[]>([]);
   const [allScopes, setAllScopes] = useState(true);
   const [scopeQuery, setScopeQuery] = useState("");
-  const [secret, setSecret] = useState<string | null>(null);
+  const [pending, setPending] = useState<ApiTokenRow | null>(null);
   const [copied, setCopied] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
   const [editDate, setEditDate] = useState("");
@@ -132,12 +133,16 @@ export function ApiTokensManager({
     },
     onSuccess: (res) => {
       const row = asToken(res);
-      setSecret(row?.token || null);
-      if (row) remember(row);
+      if (!row?.token) {
+        if (row?.id) {
+          void apiRequest(`/api-tokens/${row.id}/?permanent=1`, { method: "DELETE" });
+        }
+        setError("La clé n’a pas pu être affichée. La création a été annulée. Réessayez.");
+        return;
+      }
+      setPending(row);
       setCopied(false);
-      setName("");
       setError(null);
-      qc.invalidateQueries({ queryKey: ["api-tokens"] });
     },
     onError: (err: Error) => {
       const payload = err instanceof ApiClientError ? err.payload : null;
@@ -202,8 +207,8 @@ export function ApiTokensManager({
     for (const row of asList<ApiTokenRow>(tokens.data)) {
       if (!merged.some((item) => item.id === row.id)) merged.push(row);
     }
-    return merged;
-  }, [seen, tokens.data]);
+    return merged.filter((row) => row.id !== pending?.id);
+  }, [seen, tokens.data, pending]);
   const origin = typeof window !== "undefined" ? window.location.origin : "https://panneau.example";
 
   function onCreate(e: FormEvent) {
@@ -216,17 +221,56 @@ export function ApiTokensManager({
       setError("Choisissez au moins une fonction, ou cochez « Toutes les fonctions ».");
       return;
     }
-    setSecret(null);
     create.mutate();
   }
 
   async function copySecret() {
-    if (!secret) return;
+    if (!pending?.token) return false;
+    const field = document.getElementById("api-key-secret");
+    if (field instanceof HTMLTextAreaElement) {
+      field.focus();
+      field.select();
+    }
     try {
-      await navigator.clipboard.writeText(secret);
+      await navigator.clipboard.writeText(pending.token);
       setCopied(true);
+      return true;
     } catch {
+      try {
+        const ok = document.execCommand("copy");
+        setCopied(ok);
+        return ok;
+      } catch {
+        setCopied(false);
+        return false;
+      }
+    }
+  }
+
+  function confirmCreate() {
+    if (!pending || !copied) return;
+    const row = { ...pending };
+    delete row.token;
+    remember(row);
+    setPending(null);
+    setName("");
+    setCopied(false);
+    qc.invalidateQueries({ queryKey: ["api-tokens"] });
+  }
+
+  async function cancelCreate() {
+    if (!pending || cancelling) return;
+    setCancelling(true);
+    try {
+      await apiRequest(`/api-tokens/${pending.id}/?permanent=1`, { method: "DELETE" });
+      setSeen((current) => current.filter((row) => row.id !== pending.id));
+      setPending(null);
       setCopied(false);
+      qc.invalidateQueries({ queryKey: ["api-tokens"] });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Annulation impossible.");
+    } finally {
+      setCancelling(false);
     }
   }
 
@@ -236,19 +280,46 @@ export function ApiTokensManager({
         <div className="whm-page-head-bar">
           <h1 className="text-sm font-semibold uppercase tracking-wide">{title}</h1>
           <p className="mt-1 max-w-3xl text-[12px] leading-relaxed text-white/80">
-            Une clé appelle le panneau à votre place. Le secret ne s’affiche qu’une fois. Vous pouvez la suspendre,
-            la réactiver, la révoquer ou la supprimer, et fixer la date où elle cesse de fonctionner.
+            Une clé appelle le panneau à votre place. À la création, une fenêtre affiche le secret : copiez-le, puis
+            confirmez. Annuler supprime la clé. Vous pouvez ensuite la suspendre, la réactiver, la révoquer ou la supprimer.
           </p>
         </div>
       </div>
 
-      {secret && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-          <p className="font-semibold">Copiez cette clé maintenant. Elle ne sera plus affichée.</p>
-          <code className="mt-2 block break-all rounded-md bg-white px-3 py-2 font-mono text-xs">{secret}</code>
-          <button type="button" className="vz-btn-ghost mt-3" onClick={() => void copySecret()}>
-            {copied ? "Copiée" : "Copier la clé"}
-          </button>
+      {pending?.token && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
+          <div
+            className="relative z-10 w-full max-w-lg rounded-t-[14px] border border-cp-border bg-white p-4 shadow-xl sm:rounded-[10px]"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="api-key-dialog-title"
+          >
+            <h2 id="api-key-dialog-title" className="text-base font-semibold text-cp-text">
+              Copiez la clé « {pending.name} »
+            </h2>
+            <p className="mt-1 text-sm text-cp-muted">
+              Elle ne sera plus affichée. Copiez-la, puis confirmez la création. Annuler supprime cette clé.
+            </p>
+            <textarea
+              id="api-key-secret"
+              className="mt-3 w-full resize-none rounded-md border border-amber-300 bg-amber-50 px-3 py-2 font-mono text-xs text-amber-950"
+              readOnly
+              rows={3}
+              value={pending.token}
+              onFocus={(event) => event.currentTarget.select()}
+            />
+            <div className="mt-3 flex flex-wrap justify-end gap-2">
+              <button type="button" className="vz-btn-ghost" disabled={cancelling} onClick={() => void cancelCreate()}>
+                {cancelling ? "Annulation…" : "Annuler"}
+              </button>
+              <button type="button" className="vz-btn-ghost" onClick={() => void copySecret()}>
+                {copied ? "Clé copiée" : "Copier la clé"}
+              </button>
+              <button type="button" className="vz-btn-primary" disabled={!copied || cancelling} onClick={confirmCreate}>
+                Confirmer la création
+              </button>
+            </div>
+          </div>
         </div>
       )}
       {error && <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
@@ -352,7 +423,7 @@ export function ApiTokensManager({
               </div>
             </div>
           )}
-          <button className="vz-btn-primary w-full" type="submit" disabled={create.isPending}>
+          <button className="vz-btn-primary w-full" type="submit" disabled={create.isPending || pending !== null}>
             {create.isPending ? "Génération…" : "Générer la clé API"}
           </button>
         </form>
