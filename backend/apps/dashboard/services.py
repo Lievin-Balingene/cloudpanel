@@ -26,6 +26,15 @@ from apps.dashboard.models import ResourceSnapshot
 
 logger = logging.getLogger(__name__)
 
+CACHE_SVC_KEY = "vzone:dash:svc"
+CACHE_SVC_TTL = 20
+
+
+def _clear_live_status_cache() -> None:
+    from django.core.cache import cache
+
+    cache.delete_many([CACHE_SVC_KEY, "vzone:dash:server"])
+
 NGINX_ACCESS_RE = re.compile(
     r'^(?P<ip>\S+)\s+\S+\s+\S+\s+\[(?P<time>[^\]]+)\]\s+'
     r'"(?P<method>[A-Z]+)\s+(?P<path>\S+)(?:\s+HTTP/[^"]+)?"\s+'
@@ -258,6 +267,12 @@ def _canonical_service_name(name: str) -> str:
 
 def service_statuses() -> list[dict[str, Any]]:
     """Vérifie l'état de services critiques (systemd puis fallback processus)."""
+    from django.core.cache import cache
+
+    cached = cache.get(CACHE_SVC_KEY)
+    if isinstance(cached, list) and cached:
+        return cached
+
     running = {
         (p.info.get("name") or "").lower()
         for p in psutil.process_iter(["name"])
@@ -328,6 +343,7 @@ def service_statuses() -> list[dict[str, Any]]:
                 "note": note,
             }
         )
+    cache.set(CACHE_SVC_KEY, results, CACHE_SVC_TTL)
     return results
 
 
@@ -421,6 +437,7 @@ def control_service(name: str, action: str) -> dict[str, Any]:
         out = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()
         last_out = out
         if proc.returncode == 0:
+            _clear_live_status_cache()
             time_module.sleep(0.5)
             statuses = {s["name"]: s for s in service_statuses()}
             current = statuses.get(name) or {"name": name, "active": None, "unit": unit}
@@ -510,7 +527,7 @@ def full_server_status() -> dict[str, Any]:
             primed_procs.append(proc)
         except (psutil.Error, OSError):
             continue
-    time_module.sleep(0.15)
+    time_module.sleep(0.05)
     cpu_percent = float(psutil.cpu_percent(interval=None))
     per_cpu = psutil.cpu_percent(interval=None, percpu=True) or per_cpu_prime
 
@@ -899,13 +916,69 @@ def account_disk_breakdown(home: Path) -> dict[str, int]:
     return out
 
 
+def _home_disk_snapshot(home: Path) -> tuple[int, dict[str, int]]:
+    """Total + dossiers de premier niveau. Un seul ``du`` quand il est disponible."""
+    try:
+        proc = subprocess.run(
+            ["du", "-d", "1", "-b", "--", str(home)],
+            capture_output=True,
+            text=True,
+            timeout=45,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            total = 0
+            children: dict[str, int] = {}
+            root = str(home).rstrip("/")
+            for line in proc.stdout.splitlines():
+                raw = line.strip()
+                if not raw:
+                    continue
+                if "\t" in raw:
+                    size_s, name = raw.split("\t", 1)
+                else:
+                    bits = raw.split(None, 1)
+                    if len(bits) != 2:
+                        continue
+                    size_s, name = bits
+                try:
+                    size = max(0, int(size_s))
+                except ValueError:
+                    continue
+                name = name.strip().rstrip("/")
+                if name == root:
+                    total = size
+                    continue
+                child = Path(name).name
+                if child and child not in {".", ".."}:
+                    children[child] = size
+            if total <= 0:
+                total = sum(children.values())
+            if total > 0 or children:
+                return total, children
+    except (FileNotFoundError, ValueError, subprocess.TimeoutExpired, OSError) as exc:
+        logger.debug("du -d 1 %s: %s", home, exc)
+    used = directory_size_bytes(home) if home.is_dir() else 0
+    breakdown = account_disk_breakdown(home) if home.is_dir() else {}
+    return used, breakdown
+
+
 def account_disk_usage(user: User) -> dict[str, Any]:
     """Disk Usage limité au home du compte (style cPanel) — jamais le disque serveur."""
+    from django.core.cache import cache
+
     from apps.packages.models import PackageAssignment
 
+    cache_key = f"vzone:diskuse:{user.pk}"
+    cached = cache.get(cache_key)
+    if isinstance(cached, dict) and "used" in cached:
+        return cached
+
     home = _account_home_for_disk(user)
-    used = directory_size_bytes(home) if home and home.is_dir() else 0
-    breakdown = account_disk_breakdown(home) if home and home.is_dir() else {}
+    if home and home.is_dir():
+        used, breakdown = _home_disk_snapshot(home)
+    else:
+        used, breakdown = 0, {}
 
     assignment = PackageAssignment.objects.filter(user=user).select_related("package").first()
     pkg = assignment.package if assignment else None
@@ -928,7 +1001,7 @@ def account_disk_usage(user: User) -> dict[str, Any]:
     percent = round(min(100.0, used / total * 100), 2) if total and not unlimited else 0.0
     used_mb = round(used / (1024 * 1024), 2)
 
-    return {
+    payload = {
         "total": total if not unlimited else used,
         "used": used,
         "free": free,
@@ -941,6 +1014,8 @@ def account_disk_usage(user: User) -> dict[str, Any]:
             k: round(v / (1024 * 1024), 2) for k, v in sorted(breakdown.items(), key=lambda x: -x[1])[:12]
         },
     }
+    cache.set(cache_key, payload, 180)
+    return payload
 
 
 def account_resource_counts(user: User) -> dict[str, int]:

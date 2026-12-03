@@ -5,6 +5,7 @@ from django.urls import path
 from apps.dashboard.views import (
     DashboardCaptureView,
     DashboardHistoryView,
+    DashboardLiveView,
     DashboardOverviewView,
     DashboardServerStatusView,
     DashboardServiceControlView,
@@ -13,6 +14,7 @@ from apps.dashboard.views import (
 
 urlpatterns = [
     path("overview/", DashboardOverviewView.as_view(), name="dashboard-overview"),
+    path("live/", DashboardLiveView.as_view(), name="dashboard-live"),
     path("history/", DashboardHistoryView.as_view(), name="dashboard-history"),
     path("server/", DashboardServerStatusView.as_view(), name="dashboard-server-status"),
     path(

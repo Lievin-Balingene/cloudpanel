@@ -30,6 +30,7 @@ location = /portal.json {
 location /assets/ {
     try_files $uri =404;
     expires 30d;
+    gzip_static on;
     add_header Cache-Control "public, immutable" always;
     add_header X-Content-Type-Options "nosniff" always;
     access_log off;
@@ -73,6 +74,9 @@ location /api/ {
     proxy_send_timeout 300s;
     proxy_read_timeout 300s;
     proxy_next_upstream error timeout http_502 http_503;
+    gzip on;
+    gzip_proxied any;
+    gzip_types application/json application/javascript text/css text/plain application/xml;
 }
 
 location /ws/ {

@@ -24,8 +24,8 @@ export function useLiveHostMetrics(enabled = true) {
     queryKey: ["dashboard-live"],
     queryFn: () => apiRequest<LiveHostMetrics | null>("/dashboard/live/"),
     enabled,
-    refetchInterval: dataSaver ? 30_000 : 2000,
-    staleTime: dataSaver ? 20_000 : 0,
+    refetchInterval: dataSaver ? 30_000 : 8_000,
+    staleTime: dataSaver ? 20_000 : 5_000,
     refetchOnWindowFocus: !dataSaver,
   });
 }
