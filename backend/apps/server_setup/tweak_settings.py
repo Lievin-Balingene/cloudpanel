@@ -31,6 +31,16 @@ TWEAK_CATALOG: list[dict[str, Any]] = [
                 "default": True,
             },
             {
+                "key": "allow_forgot_password",
+                "label": "Autoriser « Mot de passe oublié » (e-mail)",
+                "type": "bool",
+                "default": True,
+                "help": (
+                    "Affiche le flux sécurisé lien one-shot + code e-mail sur les pages de connexion. "
+                    "Désactivez si vous préférez uniquement le reset WHM par un admin."
+                ),
+            },
+            {
                 "key": "lockout_after_failures",
                 "label": "Verrouillage après échecs de connexion",
                 "type": "int",
@@ -224,10 +234,16 @@ TWEAK_CATALOG: list[dict[str, Any]] = [
         "settings": [
             {
                 "key": "panel_locale",
-                "label": "Langue du panneau",
+                "label": "Langue par défaut",
                 "type": "choice",
                 "default": "fr",
-                "choices": ["fr", "en"],
+                "choices": ["fr", "en", "sw", "ln"],
+            },
+            {
+                "key": "installed_locales",
+                "label": "Langues installées (fr,en,sw,ln)",
+                "type": "str",
+                "default": "fr",
             },
             {
                 "key": "show_ai_assistant",
@@ -374,7 +390,28 @@ def validate_tweaks(incoming: dict[str, Any]) -> dict[str, Any]:
             cleaned[key] = s
         else:
             cleaned[key] = str(value)
+    if "installed_locales" in cleaned:
+        cleaned["installed_locales"] = normalize_installed_locales(cleaned["installed_locales"])
+    if "installed_locales" in cleaned and "panel_locale" in cleaned:
+        installed = set(cleaned["installed_locales"].split(","))
+        if cleaned["panel_locale"] not in installed:
+            cleaned["panel_locale"] = "fr"
     return cleaned
+
+
+KNOWN_LOCALES = ("fr", "en", "sw", "ln")
+
+
+def normalize_installed_locales(value: Any) -> str:
+    """fr est toujours présent. Seules les langues livrées avec le panneau sont acceptées."""
+    found: list[str] = []
+    for raw in str(value or "").replace(";", ",").split(","):
+        code = raw.strip().lower()
+        if code in KNOWN_LOCALES and code not in found:
+            found.append(code)
+    if "fr" not in found:
+        found.insert(0, "fr")
+    return ",".join(found)
 
 
 def tweak_payload(stored: dict[str, Any] | None) -> dict[str, Any]:
@@ -406,6 +443,7 @@ def get_tweak(key: str, default: Any = None) -> Any:
 PUBLIC_TWEAK_KEYS = frozenset(
     {
         "panel_locale",
+        "installed_locales",
         "show_ai_assistant",
         "compact_home_buttons",
         "session_idle_minutes",
@@ -521,7 +559,13 @@ def apply_tweak_side_effects(
             pass
 
     # UI / locale / AI : appliqués côté frontend via public endpoint (pas de side-effect serveur)
-    ui_keys = {"panel_locale", "show_ai_assistant", "compact_home_buttons", "session_idle_minutes"}
+    ui_keys = {
+        "panel_locale",
+        "installed_locales",
+        "show_ai_assistant",
+        "compact_home_buttons",
+        "session_idle_minutes",
+    }
     if ui_keys & set(cleaned.keys()):
         applied.append("ui_settings")
 

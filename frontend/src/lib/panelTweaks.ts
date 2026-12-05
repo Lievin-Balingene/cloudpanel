@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/api";
+import { useI18n } from "@/i18n/I18nProvider";
 import { useAuthStore } from "@/stores/auth";
 
 export type PanelTweaks = {
@@ -50,36 +51,21 @@ export function usePanelTweaks() {
   return { tweaks, ...rest };
 }
 
-const UI: Record<"fr" | "en", Record<string, string>> = {
-  fr: {
-    logout: "Déconnexion",
-    theme: "Thème",
-    search: "Rechercher…",
-    welcome: "Accueil",
-    aiHidden: "Assistant IA masqué (Tweak Settings)",
-    sessionExpired: "Session expirée pour inactivité",
-    homeSubtitle:
-      "Comptes, packages, DNS, services et sécurité — panneau d'administration AngaPanel.",
-    panelGreeting: "Bonjour",
-    toolsSearch: "Rechercher un outil…",
-  },
-  en: {
-    logout: "Logout",
-    theme: "Theme",
-    search: "Search…",
-    welcome: "Home",
-    aiHidden: "AI assistant hidden (Tweak Settings)",
-    sessionExpired: "Session expired due to inactivity",
-    homeSubtitle: "Accounts, packages, DNS, services and security — AngaPanel Admin panel.",
-    panelGreeting: "Hello",
-    toolsSearch: "Search for a tool…",
-  },
+const LEGACY_KEYS: Record<string, string> = {
+  logout: "Déconnexion",
+  theme: "Thème",
+  search: "Rechercher…",
+  welcome: "Accueil",
+  sessionExpired: "Session expirée pour inactivité",
+  panelGreeting: "Bonjour",
+  toolsSearch: "Rechercher un outil…",
+  aiHidden: "Assistant IA masqué (Tweak Settings)",
+  homeSubtitle: "Comptes, packages, DNS, services et sécurité — panneau d'administration AngaPanel.",
 };
 
 export function usePanelI18n() {
-  const { tweaks } = usePanelTweaks();
-  const locale = tweaks.panel_locale;
-  return (key: string) => UI[locale][key] ?? UI.fr[key] ?? key;
+  const { t } = useI18n();
+  return (key: string) => t(LEGACY_KEYS[key] || key);
 }
 
 /** Applique lang HTML + déconnexion après inactivité. */
@@ -87,10 +73,6 @@ export function usePanelSessionEffects() {
   const { tweaks } = usePanelTweaks();
   const logout = useAuthStore((s) => s.logout);
   const token = useAuthStore((s) => s.accessToken);
-
-  useEffect(() => {
-    document.documentElement.lang = tweaks.panel_locale;
-  }, [tweaks.panel_locale]);
 
   useEffect(() => {
     if (!token) return;

@@ -1,7 +1,7 @@
 """API configuration serveur WHM."""
 from __future__ import annotations
 
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -35,6 +35,7 @@ from apps.server_setup.serializers import (
 from apps.server_setup.services import get_setup_payload, update_setup
 from apps.server_setup.tweak_settings import (
     apply_tweak_side_effects,
+    get_tweak,
     merge_tweaks,
     public_tweaks_payload,
     tweak_payload,
@@ -95,6 +96,22 @@ class TweakSettingsView(APIView):
         payload = tweak_payload(setup.tweak_settings)
         payload["applied_effects"] = applied
         return Response({"success": True, "data": payload})
+
+
+class LanguagesPublicView(APIView):
+    """Langues installées — lisible sans session, pour l'écran de connexion."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+
+    def get(self, request: Request) -> Response:
+        from apps.server_setup.tweak_settings import normalize_installed_locales
+
+        installed = normalize_installed_locales(get_tweak("installed_locales", "fr")).split(",")
+        default = str(get_tweak("panel_locale", "fr") or "fr")
+        if default not in installed:
+            default = "fr"
+        return Response({"success": True, "data": {"installed": installed, "default": default}})
 
 
 class TweakSettingsPublicView(APIView):

@@ -1,9 +1,11 @@
+import { LanguageSelect, useI18n } from "@/i18n/I18nProvider";
 import { LoginFormFields } from "./LoginFormFields";
 
 type Props = { onBack?: () => void };
 
 /** Login Admin — style WHM : fond sombre, carte centrée, peu de texte. */
 export function AdminLoginView({ onBack }: Props) {
+  const { t } = useI18n();
   return (
     <div className="vz-login-bg-admin flex min-h-screen flex-col items-center justify-center px-4 py-12">
       <div className="mb-6 flex items-center gap-3">
@@ -17,14 +19,17 @@ export function AdminLoginView({ onBack }: Props) {
         <p className="mb-4 text-center text-xs font-medium uppercase tracking-wider text-slate-500">
           AngaPanel Admin
         </p>
-        <LoginFormFields variant="admin" idHint="Username" passwordHint="Password" submitLabel="Log in" />
+        <div className="mb-4 flex justify-end">
+          <LanguageSelect />
+        </div>
+        <LoginFormFields variant="admin" />
         {onBack && (
           <button
             type="button"
             onClick={onBack}
             className="mt-4 w-full text-center text-xs text-slate-500 hover:underline"
           >
-            Back
+            {t("Retour")}
           </button>
         )}
       </main>

@@ -46,6 +46,8 @@ import { OperationProgressHost } from "@/components/OperationProgressHost";
 import { ConnectivityBanner } from "@/components/ConnectivityBanner";
 import { useDataSaver, useLitePanel } from "@/lib/localContext";
 import { AiDeploymentAssistant } from "@/components/AiDeploymentAssistant";
+import { useI18n } from "@/i18n/I18nProvider";
+import { LanguageSelect } from "@/i18n/I18nProvider";
 import { usePanelSessionEffects, usePanelI18n, usePanelTweaks } from "@/lib/panelTweaks";
 import type { DashboardOverview } from "@/types";
 
@@ -300,6 +302,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 function ToolsNav({ onNavigate }: { onNavigate?: () => void }) {
   const location = useLocation();
   const lite = useLitePanel();
+  const { t } = useI18n();
   const nav = useMemo(
     () =>
       sections
@@ -367,7 +370,7 @@ function ToolsNav({ onNavigate }: { onNavigate?: () => void }) {
         }
       >
         <Home className="h-4 w-4 text-cp-orange" />
-        Accueil
+        {t("Accueil")}
       </NavLink>
       {nav.map((section) => {
         const open = openIds.has(section.id);
@@ -379,7 +382,7 @@ function ToolsNav({ onNavigate }: { onNavigate?: () => void }) {
               onClick={() => toggle(section.id)}
               aria-expanded={open}
             >
-              {section.label}
+              {t(section.label)}
               <ChevronDown className={`h-3.5 w-3.5 transition ${open ? "rotate-180" : ""}`} />
             </button>
             {open && (
@@ -395,7 +398,7 @@ function ToolsNav({ onNavigate }: { onNavigate?: () => void }) {
                       className="flex min-h-10 items-center gap-2.5 px-3 py-2 pl-4 text-sm text-cp-text hover:bg-cp-canvas sm:min-h-0 sm:py-1.5"
                     >
                       <item.icon className="h-3.5 w-3.5 shrink-0 text-cp-orange" />
-                      <span className="truncate">{item.label}</span>
+                      <span className="truncate">{t(item.label)}</span>
                     </a>
                   ) : (
                     <NavLink
@@ -412,7 +415,7 @@ function ToolsNav({ onNavigate }: { onNavigate?: () => void }) {
                       }
                     >
                       <item.icon className="h-3.5 w-3.5 shrink-0 text-cp-orange" />
-                      <span className="truncate">{item.label}</span>
+                      <span className="truncate">{t(item.label)}</span>
                     </NavLink>
                   ),
                 )}
@@ -497,8 +500,8 @@ export function ClientShell() {
                 <p className="text-[15px] font-semibold leading-tight tracking-wide">AngaPanel</p>
                 <p className="truncate text-[11px] text-white/75">
                   {user?.role === "reseller"
-                    ? "Espace client · revendeur"
-                    : "Espace client"}
+                    ? t("Espace client · revendeur")
+                    : t("Espace client")}
                 </p>
               </div>
             </NavLink>
@@ -517,11 +520,12 @@ export function ClientShell() {
             <span className="hidden max-w-[8rem] truncate rounded-full bg-white/15 px-2.5 py-1 text-xs sm:inline">
               {user?.username}
             </span>
+            <LanguageSelect className="[&_select]:border-white/30 [&_select]:bg-white/10 [&_select]:text-white" />
             <button
               type="button"
               className="inline-flex h-11 w-11 items-center justify-center rounded-xl transition hover:bg-white/15"
               onClick={toggle}
-              aria-label={theme === "dark" ? "Passer en mode clair" : "Passer en mode sombre"}
+              aria-label={theme === "dark" ? t("Passer en mode clair") : t("Passer en mode sombre")}
             >
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>

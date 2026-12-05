@@ -1,7 +1,9 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Languages, Mail, Moon, ShieldCheck, UserRound } from "lucide-react";
+import { LANGUAGE_CATALOG, type LocaleCode } from "@/i18n/messages";
+import { useI18n } from "@/i18n/I18nProvider";
 import { apiRequest } from "@/lib/api";
 import { usePanelTweaks } from "@/lib/panelTweaks";
 import { PageHeader, StatusDot } from "@/components/ui/PageChrome";
@@ -15,22 +17,37 @@ interface SecurityMe {
 export function PreferencesManager({ title }: { title: string }) {
   const user = useAuthStore((state) => state.user);
   const { tweaks } = usePanelTweaks();
-  const [language, setLanguage] = useState(() => localStorage.getItem("vzone-lang") || "fr");
+  const { t, locale, installed, setLocale, refreshInstalled } = useI18n();
   const [saved, setSaved] = useState(false);
+  const [installing, setInstalling] = useState(false);
   const { data: security } = useQuery({
     queryKey: ["security-me"],
     queryFn: () => apiRequest<SecurityMe>("/security/me/"),
   });
 
-  useEffect(() => {
-    setLanguage(tweaks.panel_locale);
-  }, [tweaks.panel_locale]);
-
   function saveLanguage(e: FormEvent) {
     e.preventDefault();
-    localStorage.setItem("vzone-lang", language);
+    const data = new FormData(e.currentTarget);
+    setLocale(String(data.get("locale") || "fr"));
     setSaved(true);
     window.setTimeout(() => setSaved(false), 2000);
+  }
+
+  async function setInstalled(code: LocaleCode, enabled: boolean) {
+    const next = new Set(installed);
+    if (enabled) next.add(code);
+    else if (code !== "fr") next.delete(code);
+    next.add("fr");
+    setInstalling(true);
+    try {
+      await apiRequest("/server-setup/tweak-settings/", {
+        method: "PUT",
+        body: JSON.stringify({ values: { installed_locales: [...next].join(",") } }),
+      });
+      await refreshInstalled();
+    } finally {
+      setInstalling(false);
+    }
   }
 
   return (
@@ -40,7 +57,7 @@ export function PreferencesManager({ title }: { title: string }) {
         subtitle="Consultez votre profil et personnalisez les réglages locaux du panneau."
         stats={[
           { label: "Compte", value: user?.username || "—" },
-          { label: "Langue", value: language.toUpperCase() },
+          { label: t("Langue"), value: locale.toUpperCase() },
         ]}
       />
       {tweaks.enable_2fa_prompt && !security?.two_factor_enabled && user?.role === "administrator" ? (
@@ -75,23 +92,46 @@ export function PreferencesManager({ title }: { title: string }) {
         <form onSubmit={saveLanguage} className="vz-panel space-y-4 p-4 sm:p-5">
           <div className="flex items-center gap-2">
             <Languages className="h-4 w-4 text-cp-orange" />
-            <h2 className="text-sm font-semibold text-cp-text">Langue d’affichage</h2>
+            <h2 className="text-sm font-semibold text-cp-text">{t("Langue d’affichage")}</h2>
           </div>
           <label className="block text-sm">
-            <span className="mb-1 block font-medium text-cp-muted">Langue préférée</span>
-            <select className="vz-input w-full" value={language} onChange={(e) => setLanguage(e.target.value)}>
-              <option value="fr">Français</option>
-              <option value="en">English</option>
+            <span className="mb-1 block font-medium text-cp-muted">{t("Langue")}</span>
+            <select className="vz-input min-h-11 w-full" name="locale" defaultValue={locale}>
+              {LANGUAGE_CATALOG.filter((item) => installed.includes(item.code)).map((item) => (
+                <option key={item.code} value={item.code}>
+                  {item.native}
+                </option>
+              ))}
             </select>
           </label>
-          <p className="text-xs text-cp-muted">
-            La langue du panneau est aussi pilotée par Tweak Settings (UI → Langue). Ce réglage navigateur
-            reste un complément local.
-          </p>
+          <p className="text-xs text-cp-muted">{t("Le français reste toujours disponible.")}</p>
           <div className="flex items-center gap-3">
-            <button className="vz-btn-primary">Enregistrer</button>
-            {saved && <span className="text-sm font-medium text-emerald-600">Préférence enregistrée</span>}
+            <button className="vz-btn-primary min-h-11">{t("Enregistrer")}</button>
+            {saved && <span className="text-sm font-medium text-emerald-600">{t("Préférence enregistrée")}</span>}
           </div>
+          {user?.role === "administrator" && (
+            <div className="space-y-2 border-t border-cp-line pt-3">
+              <p className="text-sm font-medium text-cp-text">{t("Langues installées")}</p>
+              {LANGUAGE_CATALOG.map((item) => {
+                const on = installed.includes(item.code);
+                return (
+                  <label key={item.code} className="flex min-h-11 items-center justify-between gap-3 text-sm">
+                    <span>
+                      {item.native}
+                      <span className="mt-0.5 block text-xs text-cp-muted">{item.hint}</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5"
+                      checked={on}
+                      disabled={installing || item.code === "fr"}
+                      onChange={(event) => void setInstalled(item.code, event.target.checked)}
+                    />
+                  </label>
+                );
+              })}
+            </div>
+          )}
         </form>
       </div>
       <section className="vz-panel space-y-4 p-4 sm:p-5">

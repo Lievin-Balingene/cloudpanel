@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { useI18n } from "@/i18n/I18nProvider";
 import { ApiClientError } from "@/lib/api";
 import { useAuthStore } from "@/stores/auth";
 
@@ -71,10 +72,11 @@ export function useLoginForm() {
 
 export function LoginFormFields({
   variant,
-  idHint = "Username",
-  passwordHint = "Password",
-  submitLabel = "Log in",
+  idHint = "Nom d'utilisateur",
+  passwordHint = "Mot de passe",
+  submitLabel = "Connexion",
 }: LoginFormProps) {
+  const { t } = useI18n();
   const form = useLoginForm();
   const isAdmin = variant === "admin";
   const location = useLocation();
@@ -84,12 +86,12 @@ export function LoginFormFields({
     <form className="space-y-3.5" onSubmit={form.onSubmit} noValidate>
       {resetOk ? (
         <p className="rounded border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-[13px] text-emerald-800">
-          Mot de passe mis à jour. Connectez-vous avec le nouveau mot de passe.
+          {t("Mot de passe mis à jour. Connectez-vous avec le nouveau mot de passe.")}
         </p>
       ) : null}
       <div>
         <label className="mb-1 block text-[13px] text-slate-600" htmlFor={`${form.idPrefix}-id`}>
-          {idHint}
+          {t(idHint)}
         </label>
         <input
           ref={form.identifierRef}
@@ -109,7 +111,7 @@ export function LoginFormFields({
 
       <div>
         <label className="mb-1 block text-[13px] text-slate-600" htmlFor={`${form.idPrefix}-password`}>
-          {passwordHint}
+          {t(passwordHint)}
         </label>
         <div className="relative">
           <input
@@ -127,7 +129,7 @@ export function LoginFormFields({
             type="button"
             className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-slate-400 hover:text-slate-600"
             onClick={() => form.setShowPassword((v) => !v)}
-            aria-label={form.showPassword ? "Hide password" : "Show password"}
+            aria-label={form.showPassword ? t("Masquer le mot de passe") : t("Afficher le mot de passe")}
           >
             {form.showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
@@ -137,7 +139,7 @@ export function LoginFormFields({
             to="/forgot-password"
             className="text-[12px] font-medium text-slate-500 hover:text-cp-orange-dark hover:underline"
           >
-            Forgot password?
+            {t("Mot de passe oublié ?")}
           </Link>
         </div>
       </div>
@@ -145,7 +147,7 @@ export function LoginFormFields({
       {form.needsOtp && (
         <div>
           <label className="mb-1 block text-[13px] text-slate-600" htmlFor={`${form.idPrefix}-otp`}>
-            Security Code
+            {t("Code de sécurité")}
           </label>
           <input
             ref={form.otpRef}
@@ -183,9 +185,9 @@ export function LoginFormFields({
             …
           </>
         ) : form.needsOtp ? (
-          "Verify"
+          t("Vérifier")
         ) : (
-          submitLabel
+          t(submitLabel)
         )}
       </button>
     </form>

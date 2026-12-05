@@ -17,6 +17,7 @@ from apps.server_setup.views import (
     RepairStartView,
     RepairsOverviewView,
     ServerSetupView,
+    LanguagesPublicView,
     TweakSettingsPublicView,
     TweakSettingsView,
 )
@@ -29,6 +30,7 @@ urlpatterns = [
         TweakSettingsPublicView.as_view(),
         name="tweak-settings-public",
     ),
+    path("languages/", LanguagesPublicView.as_view(), name="panel-languages"),
     path("ip-functions/", IpFunctionsView.as_view(), name="ip-functions"),
     path("ip-functions/extra/", ExtraIpView.as_view(), name="ip-functions-extra"),
     path("ip-functions/change-site/", ChangeSiteIpView.as_view(), name="ip-functions-change-site"),
