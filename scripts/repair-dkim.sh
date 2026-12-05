@@ -63,14 +63,31 @@ done
 export DJANGO_SETTINGS_MODULE=vzone.settings.production
 if [[ -x "${VZONE_ROOT}/backend/.venv/bin/python" ]]; then
   "${VZONE_ROOT}/backend/.venv/bin/python" "${VZONE_ROOT}/backend/manage.py" shell <<'PY'
+from apps.accounts.models import User
 from apps.email.models import MailDomain
-from apps.email.services import ensure_mail_reputation, write_mail_maps
+from apps.email.services import create_mail_domain, ensure_mail_reputation, write_mail_maps
+from apps.server_setup.contact_notify import panel_hostname
+
+active = MailDomain.objects.filter(is_active=True)
+print("mail_domains", active.count())
+if not active.exists():
+    host = panel_hostname().strip().lower().rstrip(".")
+    admin = User.objects.filter(role=User.Role.ADMINISTRATOR, is_active=True).order_by("id").first()
+    if admin and host and "." in host and not MailDomain.objects.filter(name=host).exists():
+        try:
+            create_mail_domain(owner=admin, name=host, enable_dns=True)
+            print("created", host)
+        except Exception as exc:
+            print("create ERR", host, exc)
 for md in MailDomain.objects.filter(is_active=True):
     try:
         print(md.name, ensure_mail_reputation(md).get("dkim"))
-    except Exception as e:
-        print(md.name, "ERR", e)
-write_mail_maps()
+    except Exception as exc:
+        print(md.name, "ERR", exc)
+root = write_mail_maps()
+key_table = root / "opendkim-KeyTable"
+lines = [line for line in key_table.read_text(encoding="utf-8").splitlines() if line.strip()] if key_table.is_file() else []
+print("keytable", key_table, "lines", len(lines))
 PY
 fi
 
@@ -104,7 +121,9 @@ find /etc/opendkim/keys -type f -name '*.private' -exec chmod 600 {} \; -exec ch
 chown opendkim:opendkim /etc/opendkim.conf
 
 if [[ ! -s /etc/opendkim/KeyTable ]] || [[ ! -s /etc/opendkim/SigningTable ]]; then
-  echo "ERREUR: tables DKIM vides — activez DKIM dans le panel Email d'abord"
+  echo "ERREUR: tables DKIM vides."
+  echo "Aucun domaine e-mail n'a pu recevoir une clé. Créez le domaine dans Email, puis relancez cette réparation."
+  echo "Carte source: ${MAPS_DIR}/opendkim-KeyTable"
   exit 1
 fi
 

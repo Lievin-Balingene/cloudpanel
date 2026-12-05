@@ -418,7 +418,10 @@ def enable_dkim(mail_domain: MailDomain, selector: str = "default") -> MailDomai
     )
     _secure_opendkim_path(key_dir)
     _secure_opendkim_path(priv_path)
-    sync_mail_dns(mail_domain)
+    try:
+        sync_mail_dns(mail_domain)
+    except Exception:  # noqa: BLE001
+        logger.exception("Publication DNS DKIM impossible pour %s", mail_domain.name)
     write_mail_maps()
     return mail_domain
 
