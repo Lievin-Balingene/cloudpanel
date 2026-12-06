@@ -141,8 +141,9 @@ async function apiRequestOnce<T>(
     const hasApiError = Boolean(err?.error?.message || err?.success === false);
     if ((response.status === 502 || response.status === 503) && !hasApiError) {
       message =
-        "API indisponible (502). Le service vzone-api est probablement arrêté ou en redémarrage. " +
-        "Sur le serveur : sudo bash /opt/vzone-src/scripts/repair-api-502.sh — puis réessayez.";
+        "Le panneau ne répond pas (502) : l’API redémarre, souvent pendant une mise à jour. " +
+        "Attendez une minute et réessayez. Si la page reste blanche : " +
+        "sudo bash /opt/vzone-src/scripts/repair-api-502.sh";
     }
     throw new ApiClientError(
       message,

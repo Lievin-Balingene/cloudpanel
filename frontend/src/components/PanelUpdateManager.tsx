@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { PageHeader } from "@/components/ui/PageChrome";
+import { DlSkeleton } from "@/components/ui/Skeleton";
 
 interface Overview {
   version: string;
@@ -106,8 +107,8 @@ export function PanelUpdateManager({ title }: { title: string }) {
   } = useQuery({
     queryKey: ["panel-update-overview"],
     queryFn: () => apiRequest<Overview>("/server-setup/panel-update/"),
-    refetchInterval: jobId && job?.pending ? false : 15_000,
-    retry: 2,
+    refetchInterval: job?.pending ? 8_000 : 15_000,
+    retry: job?.pending ? 8 : 2,
   });
 
   const start = useMutation({
@@ -290,7 +291,13 @@ export function PanelUpdateManager({ title }: { title: string }) {
         }
       />
 
-      {(error || loadFailed) && (
+      {(job?.pending || apiDown) && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950 dark:border-amber-900 dark:bg-amber-950/30">
+          La mise à jour redémarre l’API. Un 502 pendant une ou deux minutes est normal. Laissez cette page ouverte.
+        </div>
+      )}
+
+      {(error || loadFailed) && !job?.pending && !apiDown && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-cp-danger dark:border-red-900 dark:bg-red-950/30">
           {error ||
             overview?.overview_error ||
@@ -302,7 +309,7 @@ export function PanelUpdateManager({ title }: { title: string }) {
         <div className="rounded-lg border border-cp-border bg-white p-3 dark:border-ink-800 dark:bg-ink-950 lg:col-span-1">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-cp-muted">État</p>
           {isLoading ? (
-            <p className="mt-2 text-xs text-cp-muted">Chargement…</p>
+            <DlSkeleton rows={6} />
           ) : (
             <dl className="mt-2 space-y-2 text-xs">
               <div className="flex justify-between gap-2">

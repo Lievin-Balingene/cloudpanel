@@ -47,7 +47,9 @@ if ! python -c "import django; django.setup(); from django.urls import get_resol
   tail -n 40 /tmp/vzone-django-import.err >&2 || true
   BACKEND_OK=0
 fi
-# Court redémarrage API uniquement pour appliquer le nouveau code + migrations
+# Court redémarrage API uniquement pour appliquer le nouveau code + migrations.
+# Le panneau affiche alors un 502 : c'est le redémarrage, pas une panne.
+echo "[vzone] Redémarrage court de l'API pour les migrations (502 normal pendant cette étape)"
 systemctl stop vzone-api vzone-worker vzone-beat 2>/dev/null || true
 if [[ "${BACKEND_OK}" -eq 1 ]]; then
   python manage.py migrate --noinput || BACKEND_OK=0
