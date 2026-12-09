@@ -1,4 +1,4 @@
-"""Templates e-mail AngaPanel (HTML simple + logo inline)."""
+"""Templates e-mail Vzone Panel (HTML simple + logo inline)."""
 from __future__ import annotations
 
 import html
@@ -36,7 +36,7 @@ def password_reset_bodies(
     u = username.strip() or "utilisateur"
     plain = (
         f"Bonjour {u},\n\n"
-        f"Une demande de réinitialisation de mot de passe a été reçue pour votre compte AngaPanel.\n\n"
+        f"Une demande de réinitialisation de mot de passe a été reçue pour votre compte Vzone Panel.\n\n"
         f"1) Ouvrez ce lien (valide {ttl_minutes} minutes, usage unique) :\n"
         f"{reset_link}\n\n"
         f"2) Saisissez exactement ce code de vérification :\n"
@@ -44,7 +44,7 @@ def password_reset_bodies(
         f"Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail. "
         f"Votre mot de passe actuel reste inchangé.\n\n"
         f"Ne répondez pas à ce message automatique.\n"
-        f"AngaPanel\n"
+        f"Vzone Panel\n"
     )
 
     eu = _escape(u)
@@ -55,7 +55,7 @@ def password_reset_bodies(
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>AngaPanel — mot de passe</title>
+  <title>Vzone Panel — mot de passe</title>
 </head>
 <body style="margin:0;padding:0;background:#eef2f6;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1a2f45;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f6;padding:24px 12px;">
@@ -67,7 +67,7 @@ def password_reset_bodies(
               <table role="presentation" cellspacing="0" cellpadding="0">
                 <tr>
                   <td style="vertical-align:middle;padding-right:12px;">
-                    <img src="cid:angapanel_logo" width="40" height="40" alt="AngaPanel" style="display:block;border:0;border-radius:8px;" />
+                    <img src="cid:angapanel_logo" width="40" height="40" alt="Vzone Panel" style="display:block;border:0;border-radius:8px;" />
                   </td>
                   <td style="vertical-align:middle;">
                     <div style="font-size:18px;font-weight:700;letter-spacing:0.2px;color:#1a2f45;">Anga<span style="color:#ff6c2c;">Panel</span></div>
@@ -112,7 +112,7 @@ def password_reset_bodies(
               <br /><br />
               Ne répondez pas à ce message automatique.
               <br />
-              <span style="color:#1a2f45;font-weight:600;">AngaPanel</span>
+              <span style="color:#1a2f45;font-weight:600;">Vzone Panel</span>
             </td>
           </tr>
         </table>
@@ -133,7 +133,7 @@ def send_branded_mail(
     text_body: str,
     html_body: str,
 ) -> int:
-    """Envoie texte + HTML avec logo AngaPanel en pièce jointe CID."""
+    """Envoie texte + HTML avec logo Vzone Panel en pièce jointe CID."""
     msg = EmailMultiAlternatives(
         subject=subject,
         body=text_body,

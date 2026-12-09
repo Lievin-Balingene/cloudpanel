@@ -32,10 +32,10 @@ export function LoginPage() {
   useEffect(() => {
     const label =
       portal === "admin" || sharedChoice === "admin"
-        ? "AngaPanel Admin"
+        ? "Vzone Panel Admin"
         : portal === "client" || sharedChoice === "client"
-          ? "AngaPanel"
-          : "AngaPanel";
+          ? "Vzone Panel"
+          : "Vzone Panel";
     document.title = `Connexion · ${label}`;
   }, [portal, sharedChoice]);
 

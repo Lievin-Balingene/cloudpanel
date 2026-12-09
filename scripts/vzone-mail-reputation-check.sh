@@ -111,7 +111,7 @@ if [[ "$JSON" -eq 1 ]]; then
   exit 0
 fi
 
-echo "=== AngaPanel mail reputation check ==="
+echo "=== Vzone Panel mail reputation check ==="
 echo "IP:        ${PUBLIC_IP:-?}"
 echo "Hostname:  ${HOSTNAME_FQDN}"
 echo "PTR:       ${ptr_host:-ABSENT} $([[ $ptr_ok -eq 1 ]] && echo OK || echo WARN)"

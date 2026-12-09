@@ -11,13 +11,13 @@ export function AdminLoginView({ onBack }: Props) {
       <div className="mb-6 flex items-center gap-3">
         <img src="/vzone-mark.svg" alt="" className="h-10 w-10 rounded-lg" width={40} height={40} />
         <span className="text-2xl font-semibold tracking-tight text-white">
-          AngaPanel <span className="font-normal text-[#8eb8e0]">WHM</span>
+          Vzone Panel <span className="font-normal text-[#8eb8e0]">WHM</span>
         </span>
       </div>
 
       <main className="w-full max-w-[360px] rounded border border-[#3d4f63] bg-[#f0f2f5] p-6 shadow-lg">
         <p className="mb-4 text-center text-xs font-medium uppercase tracking-wider text-slate-500">
-          AngaPanel Admin
+          Vzone Panel Admin
         </p>
         <div className="mb-4 flex justify-end">
           <LanguageSelect />
@@ -34,7 +34,7 @@ export function AdminLoginView({ onBack }: Props) {
         )}
       </main>
 
-      <p className="mt-8 text-xs text-slate-500">Copyright © {new Date().getFullYear()} AngaPanel</p>
+      <p className="mt-8 text-xs text-slate-500">Copyright © {new Date().getFullYear()} Vzone Panel</p>
     </div>
   );
 }

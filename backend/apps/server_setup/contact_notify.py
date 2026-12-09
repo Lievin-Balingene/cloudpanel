@@ -251,7 +251,7 @@ def send_whm_notice(
         f"\n"
         f"Do not reply to this automated message.\n"
         f"\n"
-        f"AngaPanel\n"
+        f"Vzone Panel\n"
     )
     full = body.rstrip() + "\n" + footer
     try:

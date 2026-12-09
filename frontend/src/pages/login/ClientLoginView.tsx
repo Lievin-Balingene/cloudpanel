@@ -31,7 +31,7 @@ export function ClientLoginView({ onBack }: Props) {
         )}
       </main>
 
-      <p className="mt-8 text-xs text-slate-400">Copyright © {new Date().getFullYear()} AngaPanel</p>
+      <p className="mt-8 text-xs text-slate-400">Copyright © {new Date().getFullYear()} Vzone Panel</p>
     </div>
   );
 }

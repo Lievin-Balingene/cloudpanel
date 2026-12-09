@@ -60,7 +60,7 @@ const LEGACY_KEYS: Record<string, string> = {
   panelGreeting: "Bonjour",
   toolsSearch: "Rechercher un outil…",
   aiHidden: "Assistant IA masqué (Tweak Settings)",
-  homeSubtitle: "Comptes, packages, DNS, services et sécurité — panneau d'administration AngaPanel.",
+  homeSubtitle: "Comptes, packages, DNS, services et sécurité — panneau d'administration Vzone Panel.",
 };
 
 export function usePanelI18n() {

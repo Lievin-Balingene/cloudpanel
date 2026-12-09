@@ -40,7 +40,7 @@ class VersionView(APIView):
                 "success": True,
                 "data": {
                     "version": __version__,
-                    "product": "AngaPanel",
+                    "product": "Vzone Panel",
                     "api": "v1",
                 },
             }
