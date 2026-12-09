@@ -25,7 +25,7 @@ export function PreferencesManager({ title }: { title: string }) {
     queryFn: () => apiRequest<SecurityMe>("/security/me/"),
   });
 
-  function saveLanguage(e: FormEvent) {
+  function saveLanguage(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     setLocale(String(data.get("locale") || "fr"));
