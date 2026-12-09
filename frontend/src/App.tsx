@@ -40,6 +40,7 @@ import { WhmSecurityPage } from "./pages/whm/WhmSecurityPage";
 import { WhmSmtpRestrictionsPage } from "./pages/whm/WhmSmtpRestrictionsPage";
 import { WhmWordPressPage } from "./pages/whm/WhmWordPressPage";
 import { WhmKubernetesPage } from "./pages/whm/WhmKubernetesPage";
+import { WhmKvmPage } from "./pages/whm/WhmKvmPage";
 import { WhmTerminalPage } from "./pages/whm/WhmTerminalPage";
 import { WhmServerSetupPage } from "./pages/whm/WhmServerSetupPage";
 import { WhmPanelUpdatePage } from "./pages/whm/WhmPanelUpdatePage";
@@ -233,6 +234,7 @@ export default function App() {
         <Route path="php" element={<WhmPhpPage />} />
         <Route path="wordpress" element={<WhmWordPressPage />} />
         <Route path="kubernetes" element={<WhmKubernetesPage />} />
+        <Route path="kvm" element={<WhmKvmPage />} />
         <Route path="terminal" element={<WhmTerminalPage />} />
         <Route path="git" element={<WhmGitPage />} />
         <Route path="docker" element={<WhmDockerPage />} />

@@ -277,6 +277,18 @@ const navSections: NavSection[] = [
     ],
   },
   {
+    id: "virtualization",
+    title: "Virtualisation",
+    items: [
+      {
+        to: "/whm/kvm",
+        label: "Virtualiser les KVM",
+        icon: Server,
+        keywords: ["kvm", "virtualisation", "vm", "cloud", "vps", "dédié", "dedie"],
+      },
+    ],
+  },
+  {
     id: "software",
     title: "Software",
     items: [
