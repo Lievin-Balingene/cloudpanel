@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Vzone Panel — durcissement priorité audit sécurité
+# AngaPanel — durcissement priorité audit sécurité
 #   1) TLS panel (9082/9086) + cookies Secure
 #   2) Secrets panel ≠ root SSH
 #   3) Couper ubuntu ALL=(ALL) NOPASSWD:ALL
@@ -42,7 +42,7 @@ ok() { printf '\033[1;32m[harden]\033[0m %s\n' "$*"; }
 mkdir -p /etc/vzone /var/lib/vzone/ssl /var/lib/vzone/acme
 REPORT="/etc/vzone/harden-report.txt"
 : >"$REPORT"
-echo "Vzone Panel harden $(date -u +%Y-%m-%dT%H:%M:%SZ)" >>"$REPORT"
+echo "AngaPanel harden $(date -u +%Y-%m-%dT%H:%M:%SZ)" >>"$REPORT"
 
 # ─── 1) TLS panel : activer SSL sur ports dédiés ─────────────────────────────
 log "1/5 TLS panel + cookies Secure"
@@ -177,7 +177,7 @@ log "4/5 SSH (PermitRootLogin / PasswordAuthentication)"
 SSHD_DROPIN="/etc/ssh/sshd_config.d/99-angapanel-harden.conf"
 mkdir -p /etc/ssh/sshd_config.d
 cat >"$SSHD_DROPIN" <<'EOF'
-# Vzone Panel harden-panel-security.sh
+# AngaPanel harden-panel-security.sh
 PermitRootLogin prohibit-password
 PubkeyAuthentication yes
 ChallengeResponseAuthentication no

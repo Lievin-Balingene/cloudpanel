@@ -84,8 +84,8 @@ const en: Pack = {
   "Rechercher…": "Search…",
   Thème: "Theme",
   "Assistant IA masqué (Tweak Settings)": "AI assistant hidden (Tweak Settings)",
-  "Comptes, packages, DNS, services et sécurité — panneau d'administration Vzone Panel.":
-    "Accounts, packages, DNS, services and security — Vzone Panel admin.",
+  "Comptes, packages, DNS, services et sécurité — panneau d'administration AngaPanel.":
+    "Accounts, packages, DNS, services and security — AngaPanel admin.",
   sessionExpired: "Session expired due to inactivity",
   panelGreeting: "Hello",
   toolsSearch: "Search for a tool…",

@@ -10,7 +10,7 @@ ENV_FILE="${ENV_FILE:-/etc/vzone/vzone.env}"
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 MAPS_DIR="${VZONE_MAIL_MAPS_DIR:-/var/lib/vzone/mail/maps}"
 
-echo "=== repair-mail-reputation (0.40.31 / Vzone Panel) ==="
+echo "=== repair-mail-reputation (0.40.31 / AngaPanel) ==="
 
 if [[ -f "$ENV_FILE" ]]; then
   set -a; source "$ENV_FILE"; set +a
@@ -128,7 +128,7 @@ postmap "${MAPS_DIR}/vdomains" 2>/dev/null || true
 
 # Appliquer rate-limits même si main.cf partiel
 postconf -e \
-  "smtpd_banner=\$myhostname ESMTP Vzone Panel" \
+  "smtpd_banner=\$myhostname ESMTP AngaPanel" \
   "smtpd_sender_login_maps=hash:${MAPS_DIR}/sender_login" \
   "header_checks=regexp:/etc/postfix/header_checks" \
   "anvil_rate_time_unit=60s" \

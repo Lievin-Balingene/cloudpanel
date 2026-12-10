@@ -1,6 +1,6 @@
 # API jetons — style cPanel (WHM API 1 et UAPI)
 
-Vzone Panel expose une API externe authentifiée par **jeton**, sur le même modèle que cPanel / WHM :
+AngaPanel expose une API externe authentifiée par **jeton**, sur le même modèle que cPanel / WHM :
 
 - **WHM JSON API** pour l’administrateur et le revendeur (`listaccts`, `createacct`, DNS, packages…).
 - **UAPI** pour le compte (`/execute/Module/fonction`) : domaines, e-mail, bases, FTP, cron, fichiers, PHP, sauvegardes.

@@ -48,7 +48,7 @@ EOF
   echo "[repair-ssh] PermitRootLogin yes + PasswordAuthentication yes"
 else
   cat >"$DROPIN" <<'EOF'
-# Vzone Panel — root = clé uniquement ; comptes normaux = MDP OK
+# AngaPanel — root = clé uniquement ; comptes normaux = MDP OK
 PermitRootLogin prohibit-password
 PasswordAuthentication yes
 PubkeyAuthentication yes

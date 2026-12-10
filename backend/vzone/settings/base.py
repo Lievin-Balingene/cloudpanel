@@ -240,8 +240,8 @@ SIMPLE_JWT = {
 }
 
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Vzone Panel API",
-    "DESCRIPTION": "API REST du panneau de contrôle d'hébergement Vzone Panel.",
+    "TITLE": "AngaPanel API",
+    "DESCRIPTION": "API REST du panneau de contrôle d'hébergement AngaPanel.",
     "VERSION": __version__,
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,

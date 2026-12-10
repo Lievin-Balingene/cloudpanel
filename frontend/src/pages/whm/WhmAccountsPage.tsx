@@ -652,7 +652,7 @@ export function WhmAccountsPage() {
                       <div className="flex flex-wrap items-center justify-end gap-0.5">
                         {u.role !== "administrator" && (
                           <IconAction
-                            label="Login to cPanel / Vzone Panel"
+                            label="Login to cPanel / AngaPanel"
                             tone="accent"
                             size="sm"
                             disabled={loginAs.isPending}

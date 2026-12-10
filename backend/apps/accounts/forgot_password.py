@@ -203,7 +203,7 @@ def _send_reset_email(
     base = _reset_base_url(portal, request)
     link = f"{base}/reset-password?token={raw_token}"
     code_disp = _format_code_display(raw_code)
-    subject = "Vzone Panel — réinitialisation du mot de passe"
+    subject = "AngaPanel — réinitialisation du mot de passe"
     text_body, html_body = password_reset_bodies(
         username=user.username,
         reset_link=link,

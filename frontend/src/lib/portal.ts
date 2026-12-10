@@ -46,7 +46,7 @@ export function roleAllowedOnPortal(
   if (!role || portal === "shared" || portal === "webmail") return true;
   // Admin (WHM) : administrator + reseller
   if (portal === "admin") return role === "administrator" || role === "reseller";
-  // Vzone Panel : client + reseller (le revendeur a aussi son panel client)
+  // AngaPanel : client + reseller (le revendeur a aussi son panel client)
   if (portal === "client") return role === "client" || role === "reseller";
   return true;
 }
@@ -58,24 +58,24 @@ export function homePathFor(
   if (portal === "admin") return "/whm";
   if (portal === "client") return "/panel";
   if (role === "client") return "/panel";
-  // Shared hostname : reseller → Admin par défaut (peut ouvrir Vzone Panel via le lien)
+  // Shared hostname : reseller → Admin par défaut (peut ouvrir AngaPanel via le lien)
   return "/whm";
 }
 
 export function portalLabel(portal: PortalKind = detectPortalSync()): string {
-  if (portal === "admin") return "Vzone Panel Admin";
-  if (portal === "client") return "Vzone Panel";
-  return "Vzone Panel";
+  if (portal === "admin") return "AngaPanel Admin";
+  if (portal === "client") return "AngaPanel";
+  return "AngaPanel";
 }
 
-/** URL vers Vzone Panel Admin / WHM (port Admin) — depuis Vzone Panel (revendeur). */
+/** URL vers AngaPanel Admin / WHM (port Admin) — depuis AngaPanel (revendeur). */
 export function whmPortalUrl(path = "/whm"): string {
   const { protocol, hostname } = window.location;
   const p = path.startsWith("/") ? path : `/${path}`;
   return `${protocol}//${hostname}:9086${p}`;
 }
 
-/** URL vers Vzone Panel (port Client) — depuis Vzone Panel Admin / WHM. */
+/** URL vers AngaPanel (port Client) — depuis AngaPanel Admin / WHM. */
 export function cpanelPortalUrl(path = "/panel"): string {
   const { protocol, hostname } = window.location;
   const p = path.startsWith("/") ? path : `/${path}`;

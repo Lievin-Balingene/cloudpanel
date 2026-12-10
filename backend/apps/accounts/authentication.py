@@ -1,4 +1,4 @@
-"""JWT auth Vzone Panel — invalide les access tokens après reset / change password."""
+"""JWT auth AngaPanel — invalide les access tokens après reset / change password."""
 from __future__ import annotations
 
 import hashlib
